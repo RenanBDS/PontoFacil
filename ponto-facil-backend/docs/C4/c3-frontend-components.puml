@@ -1,0 +1,62 @@
+@startuml c3-frontend-components
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C3 - Componentes do Frontend - Ponto Fácil
+LAYOUT_LEFT_RIGHT()
+
+Container(backend, "Backend / API", "Node.js + Express", "API do Ponto Fácil.")
+ContainerDb(indexeddb, "IndexedDB", "Browser Storage", "Fila local das batidas offline.")
+System_Ext(cdn, "jsDelivr CDN", "Face API e modelos faciais.")
+
+Container_Boundary(frontend, "Aplicação Web - Vue 3") {
+
+    Component(router, "Vue Router", "src/router/index.js", "Controla navegação e guardas de autenticação e permissão.")
+
+    Component(authStore, "Auth Store", "src/stores/auth.js", "Mantém usuário autenticado, role e permissões.")
+
+    Component(dashboardStore, "Dashboard Store", "src/stores/dashboard.js", "Atualiza o Dashboard por polling e evita que respostas antigas sobrescrevam novas.")
+
+    Component(apiClient, "API Client", "src/services/api.js", "Configura Axios, token Bearer e tratamento de erros.")
+
+    Component(adminViews, "Área Administrativa", "Views Vue", "Dashboard, usuários, funcionários, registros, pendências, relatórios, auditoria e perfil.")
+
+    Component(terminalView, "TerminalView.vue", "Vue", "Câmera, reconhecimento facial, CPF, ativação e feedback das batidas.")
+
+    Component(faceService, "faceService.js", "Face API no navegador", "Abre câmera, carrega modelos e gera descritores faciais.")
+
+    Component(terminalService, "terminalService.js", "HTTP Service", "Ativa terminal, envia heartbeat e envia batidas por CPF ou reconhecimento facial.")
+
+    Component(offlineQueue, "offlinePunchQueue.js", "IndexedDB Service", "Cria clientRequestId e grava, consulta e remove batidas offline.")
+
+    Component(offlineAgent, "terminalOfflineAgent.js", "Background Agent", "Mantém heartbeat global e sincroniza a fila somente quando solicitado pelo Dashboard.")
+
+    Component(toasts, "Toast / Modais", "Componentes compartilhados", "Mostram feedback, confirmações e erros.")
+}
+
+Rel(router, authStore, "Consulta sessão e permissões")
+
+Rel(adminViews, dashboardStore, "Usa Dashboard")
+Rel(adminViews, apiClient, "Usa API")
+
+Rel(dashboardStore, apiClient, "GET /dashboard")
+
+Rel(terminalView, faceService, "Captura câmera e descriptor")
+Rel(terminalView, terminalService, "Envia batida online")
+Rel(terminalView, offlineQueue, "Guarda batida quando o backend não responde")
+
+Rel(faceService, cdn, "Carrega biblioteca e modelos", "HTTPS")
+
+Rel(offlineAgent, offlineQueue, "Lê e remove fila")
+Rel(offlineAgent, terminalService, "Heartbeat e sincronização solicitada")
+
+Rel(offlineQueue, indexeddb, "Lê e grava", "IndexedDB API")
+
+Rel(terminalService, apiClient, "Usa Axios")
+Rel(apiClient, backend, "HTTP/JSON")
+Rel(authStore, apiClient, "Sincroniza perfil")
+
+Rel(adminViews, toasts, "Exibe feedback")
+Rel(terminalView, toasts, "Exibe feedback")
+
+SHOW_LEGEND()
+@enduml

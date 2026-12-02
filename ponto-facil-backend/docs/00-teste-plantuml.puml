@@ -1,0 +1,11 @@
+@startuml
+title Teste PlantUML
+
+actor Usuario
+rectangle "Ponto Fácil" as Sistema
+database "MySQL" as Banco
+
+Usuario --> Sistema : acessa
+Sistema --> Banco : consulta dados
+
+@enduml

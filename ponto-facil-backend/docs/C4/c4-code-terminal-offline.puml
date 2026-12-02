@@ -1,0 +1,102 @@
+@startuml c4-code-terminal-offline
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 - Código - Terminal e Contingência Offline - Ponto Fácil
+LAYOUT_LEFT_RIGHT()
+
+ContainerDb(indexeddb, "IndexedDB", "Browser Storage", "Fila local das batidas offline.")
+
+ContainerDb(database, "MySQL / MariaDB", "Banco de Dados", "Pontos, validações, auditoria e controle da contingência.")
+
+Container(files, "Uploads", "Sistema de Arquivos", "Fotos capturadas nas batidas por CPF.")
+
+Container_Boundary(frontend, "Frontend - Código do Terminal") {
+
+    Component(app, "App.vue", "Vue", "Inicia o agente offline global enquanto a aplicação está aberta.")
+
+    Component(view, "TerminalView.vue", "Vue", "Ativação, câmera, CPF, reconhecimento facial e feedback da batida.")
+
+    Component(face, "faceService.js", "Face API", "Obtém stream da câmera e gera o descriptor facial.")
+
+    Component(frontTerminal, "terminalService.js", "HTTP Service", "Chama activate, heartbeat, cpf, facial e deactivate.")
+
+    Component(queue, "offlinePunchQueue.js", "IndexedDB Service", "Cria clientRequestId, grava a fila e controla tentativas e erros.")
+
+    Component(agent, "terminalOfflineAgent.js", "Background Agent", "Envia heartbeat, recebe pedidos de sincronização e processa a fila offline.")
+}
+
+Container_Boundary(backend, "Backend - Código do Terminal") {
+
+    Component(routes, "terminalRoutes.js", "Express Router", "Define rotas de ativação, heartbeat, CPF, facial, sincronização, erros e desativação.")
+
+    Component(auth, "terminalAuth.js + auth.js", "Middleware", "Valida token limitado do Terminal ou sessão administrativa.")
+
+    Component(validator, "terminalValidator.js", "express-validator", "Valida ativação, heartbeat, CPF, face e pedidos administrativos.")
+
+    Component(controller, "terminalController.js", "Controller", "Recebe HTTP e chama o Terminal Service.")
+
+    Component(service, "terminalService.js", "Service", "Coordena sessão, heartbeat, sincronização, batidas, idempotência e erros.")
+
+    Component(facial, "facialService.js", "Service", "Compara o descriptor recebido com a biometria dos funcionários.")
+
+    Component(employeeRepo, "employeeRepository.js", "Repository", "Busca funcionário por CPF e candidatos com biometria.")
+
+    Component(timeRecord, "timeRecordModel.js", "Sequelize Model", "Registra a batida de ponto.")
+
+    Component(validation, "validationModel.js", "Sequelize Model", "Cria pendência quando a batida por CPF precisa de aprovação.")
+
+    Component(status, "terminalStatusModel.js", "Sequelize Model", "Mantém o último heartbeat e a quantidade de itens locais conhecida.")
+
+    Component(syncRequest, "terminalSyncRequestModel.js", "Sequelize Model", "Registra o pedido manual de sincronização feito pelo Dashboard.")
+
+    Component(syncReceipt, "terminalSyncReceiptModel.js", "Sequelize Model", "Registra clientRequestId processado e impede duplicidade.")
+
+    Component(offlineError, "terminalOfflineErrorModel.js", "Sequelize Model", "Mantém erros de sincronização para consulta administrativa.")
+
+    Component(audit, "auditService.js", "Audit Service", "Audita ativações, batidas, sincronizações e erros.")
+
+    Component(fileStorage, "fileStorageService.js", "Infrastructure Service", "Salva a evidência fotográfica da batida por CPF.")
+}
+
+Rel(app, agent, "Inicia e mantém o agente")
+
+Rel(view, face, "Captura câmera e descriptor")
+Rel(view, frontTerminal, "Envia batida online")
+Rel(view, queue, "Enfileira quando o backend está indisponível")
+
+Rel(agent, queue, "Lê fila e remove itens confirmados")
+Rel(agent, frontTerminal, "Heartbeat e envio solicitado")
+
+Rel(queue, indexeddb, "Lê e grava", "IndexedDB API")
+
+Rel(frontTerminal, routes, "HTTP/JSON")
+
+Rel(routes, auth, "Autentica e autoriza")
+Rel(routes, validator, "Valida entrada")
+Rel(routes, controller, "Encaminha")
+
+Rel(controller, service, "Executa caso de uso")
+
+Rel(service, employeeRepo, "Busca funcionário")
+Rel(service, facial, "Reconhecimento facial")
+Rel(service, timeRecord, "Cria ponto")
+Rel(service, validation, "Cria pendência por CPF")
+Rel(service, status, "Atualiza heartbeat")
+Rel(service, syncRequest, "Consulta e finaliza pedido de sincronização")
+Rel(service, syncReceipt, "Garante idempotência")
+Rel(service, offlineError, "Registra ou descarta erro")
+Rel(service, audit, "Audita")
+Rel(service, fileStorage, "Salva foto do CPF")
+
+Rel(timeRecord, database, "Lê e grava")
+Rel(validation, database, "Lê e grava")
+Rel(status, database, "Lê e grava")
+Rel(syncRequest, database, "Lê e grava")
+Rel(syncReceipt, database, "Lê e grava")
+Rel(offlineError, database, "Lê e grava")
+Rel(audit, database, "Grava audit_logs")
+
+Rel(fileStorage, files, "Salva imagem")
+
+SHOW_LEGEND()
+@enduml

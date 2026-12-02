@@ -1,0 +1,61 @@
+@startuml c4-code-employee
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 - Código - Módulo de Funcionários - Ponto Fácil
+LAYOUT_LEFT_RIGHT()
+
+Container(frontend, "EmployeesView / EmployeeFormView", "Vue 3", "Lista, cadastro, edição e biometria dos funcionários.")
+
+ContainerDb(database, "MySQL / MariaDB", "Banco de Dados", "Tabelas employees, users e audit_logs.")
+
+Container(files, "Uploads de Funcionários", "Sistema de Arquivos", "public/uploads/employees.")
+
+Container_Boundary(employeeModule, "Código do módulo Employee") {
+
+    Component(routes, "employeeRoutes.js", "Express Router", "Define endpoints e a ordem dos middlewares.")
+
+    Component(auth, "auth.js + authorizePermission.js", "Middleware", "Valida JWT, usuário atual e permissões.")
+
+    Component(multer, "employeeMulter.js", "Multer", "Recebe a imagem enviada no cadastro ou edição.")
+
+    Component(validator, "employeeValidator.js", "express-validator", "Valida CPF, nome, setor, cargo, gestor e demais campos.")
+
+    Component(controller, "employeeController.js", "Controller", "Lê req e res e chama o Service.")
+
+    Component(service, "employeeService.js", "Service", "Executa as regras de negócio e coordena transações.")
+
+    Component(employeeRepo, "employeeRepository.js", "Repository", "Executa consultas e persistência de Employee.")
+
+    Component(userRepo, "userRepository.js", "Repository", "Valida e lista usuários que podem atuar como gestores.")
+
+    Component(fileStorage, "fileStorageService.js", "Infrastructure Service", "Gerencia arquivos de imagem.")
+
+    Component(audit, "auditService.js", "Cross-cutting Service", "Registra CREATE, UPDATE e FACE_ENROLL.")
+
+    Component(model, "employeeModel.js", "Sequelize Model", "Mapeia a tabela employees.")
+}
+
+Rel(frontend, routes, "HTTP / multipart")
+
+Rel(routes, auth, "Autentica e autoriza")
+Rel(routes, multer, "Processa imagem")
+Rel(routes, validator, "Valida dados")
+Rel(routes, controller, "Encaminha requisição")
+
+Rel(controller, service, "Executa caso de uso")
+
+Rel(service, employeeRepo, "Consulta e persiste Employee")
+Rel(service, userRepo, "Valida gestor")
+Rel(service, fileStorage, "Gerencia arquivo")
+Rel(service, audit, "Registra auditoria na transação")
+
+Rel(employeeRepo, model, "Usa")
+
+Rel(model, database, "Lê e grava", "Sequelize")
+Rel(audit, database, "Grava audit_logs", "Sequelize")
+
+Rel(multer, files, "Salva upload")
+Rel(fileStorage, files, "Remove e gerencia arquivos")
+
+SHOW_LEGEND()
+@enduml

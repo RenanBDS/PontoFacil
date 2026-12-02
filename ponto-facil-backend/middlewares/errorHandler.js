@@ -1,17 +1,47 @@
-// Importa error do módulo './apiResponse' para usar esses recursos neste arquivo.
-const { error } = require('./apiResponse');
+const { error } = require('./apiResponse')
+const removeRejectedUploads = require('./removeRejectedUploads')
 
-// Exporta o middleware central de tratamento de erros do Express.
-module.exports = (err, req, res, next) => {
-    // Exibe o erro completo no terminal para facilitar o diagnóstico durante o desenvolvimento.
-    console.error(err);
+module.exports = async (err, req, res, next) => {
+    const uploadCommitted =
+        req.uploadCommitted || err.uploadCommitted
 
-    // Usa o status definido no erro ou 500 quando nenhum status específico foi informado.
-    const statusCode = err.status || 500;
-    // Usa os detalhes de validação existentes no erro ou uma lista vazia.
-    const errors = err.errors || [];
-    
-    // Envia o erro ao cliente usando o formato padronizado da API.
-    return error(res, err.message || 'Ocorreu um erro inesperado.', statusCode, errors);
-// Fecha a estrutura iniciada nas linhas anteriores.
-};
+    if (!uploadCommitted) {
+        await removeRejectedUploads(req)
+    }
+
+    console.error(err)
+
+    if (res.headersSent) {
+        return next(err)
+    }
+
+    let statusCode = err.status || 500
+    let message = err.message || 'Ocorreu um erro inesperado.'
+    let errors = err.errors || []
+
+    if (err.name === 'SequelizeUniqueConstraintError') {
+        statusCode = 409
+        message = 'Já existe um cadastro com os dados únicos informados.'
+        errors = []
+    } else if (err.name === 'SequelizeValidationError') {
+        statusCode = 400
+        message = 'Verifique os dados informados.'
+        errors = []
+    } else if (err.code === 'LIMIT_FILE_SIZE') {
+        statusCode = 413
+        message = 'A imagem deve ter no máximo 4 MB.'
+        errors = []
+    } else if (err.name === 'MulterError') {
+        statusCode = 400
+        message =
+            'Não foi possível receber a imagem. Verifique o campo e a quantidade de arquivos.'
+        errors = []
+    }
+
+    return error(
+        res,
+        message,
+        statusCode,
+        errors
+    )
+}

@@ -1,0 +1,40 @@
+@startuml c2-containers
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C2 - Containers - Ponto Fácil
+LAYOUT_LEFT_RIGHT()
+
+Person(employee, "Funcionário", "Registra ponto no Terminal.")
+Person(rh, "RH", "Opera a gestão de funcionários e jornada.")
+Person(manager, "Gestor", "Acompanha a própria equipe.")
+Person(master, "Master", "Administra acessos e terminais.")
+
+System_Boundary(pontoFacil, "Ponto Fácil") {
+
+    Container(frontend, "Aplicação Web", "Vue 3 + Vite + Pinia + Axios", "SPA com painel administrativo e Terminal de Ponto. Usa câmera do navegador, polling, reconhecimento facial no cliente e cache local do Dashboard.")
+
+    ContainerDb(indexeddb, "Fila Offline do Terminal", "IndexedDB", "Guarda batidas capturadas quando o backend está indisponível. A sincronização ocorre somente quando solicitada pelo painel.")
+
+    Container(backend, "Backend / API", "Node.js + Express", "Autenticação, autorização, regras de negócio, validações, auditoria, relatórios e coordenação da contingência offline.")
+
+    ContainerDb(database, "Banco de Dados", "MySQL / MariaDB + Sequelize", "Usuários, permissões, funcionários, biometria, pontos, validações, auditoria e controle da contingência offline.")
+
+    Container(files, "Armazenamento de Imagens", "Sistema de Arquivos - public/uploads", "Fotos de perfil, fotos de funcionários e evidências capturadas em batidas por CPF.")
+}
+
+System_Ext(cdn, "jsDelivr CDN", "Fornece Face API e modelos faciais utilizados pelo navegador.")
+
+Rel(employee, frontend, "Usa o Terminal de Ponto")
+Rel(rh, frontend, "Usa o painel administrativo")
+Rel(manager, frontend, "Usa o painel administrativo")
+Rel(master, frontend, "Usa o painel administrativo e ativa o terminal")
+
+Rel(frontend, backend, "Envia requisições e recebe respostas", "HTTP/JSON + multipart")
+Rel(frontend, indexeddb, "Grava e lê a fila de batidas offline", "IndexedDB API")
+Rel(frontend, cdn, "Carrega biblioteca e modelos faciais", "HTTPS")
+
+Rel(backend, database, "Consulta e persiste dados", "Sequelize / SQL")
+Rel(backend, files, "Salva, consulta e remove imagens", "File System")
+
+SHOW_LEGEND()
+@enduml

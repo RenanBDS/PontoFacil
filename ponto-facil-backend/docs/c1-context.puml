@@ -1,0 +1,24 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title C1 - Contexto do Sistema - Ponto Fácil
+LAYOUT_LEFT_RIGHT()
+
+Person(employee, "Funcionário", "Registra a jornada no Terminal de Ponto por reconhecimento facial ou CPF.")
+Person(rh, "RH", "Administra funcionários, registros, pendências e relatórios conforme as permissões recebidas.")
+Person(manager, "Gestor", "Acompanha somente os funcionários da própria equipe e valida pendências conforme as permissões.")
+Person(master, "Master", "Administra usuários, perfis, permissões e ativa o Terminal de Ponto.")
+
+System(pontoFacil, "Ponto Fácil", "Sistema web de gestão de ponto com reconhecimento facial, contingência offline, validações, auditoria, relatórios e controle de acesso.")
+
+System_Ext(cdn, "jsDelivr CDN", "Fornece recursos web, biblioteca Face API e modelos de reconhecimento facial usados pelo navegador.")
+
+Rel(employee, pontoFacil, "Registra batidas de ponto")
+Rel(rh, pontoFacil, "Gerencia colaboradores, pontos, pendências e relatórios")
+Rel(manager, pontoFacil, "Consulta dados e valida pendências da própria equipe")
+Rel(master, pontoFacil, "Administra usuários, acessos e terminais")
+
+Rel(pontoFacil, cdn, "Carrega biblioteca e modelos faciais", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

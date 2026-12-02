@@ -1,0 +1,91 @@
+@startuml c3-components
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C3 - Componentes do Backend - Ponto Fácil
+LAYOUT_LEFT_RIGHT()
+
+Container(frontend, "Aplicação Web", "Vue 3", "Painel administrativo e Terminal de Ponto.")
+ContainerDb(database, "Banco de Dados", "MySQL / MariaDB", "Persistência principal.")
+Container(files, "Uploads", "Sistema de Arquivos", "Fotos de funcionários, perfis e evidências de ponto.")
+
+Container_Boundary(api, "Backend / API - Node.js + Express") {
+
+    Component(routes, "Routes", "Express Router", "Mapeiam endpoints de usuários, funcionários, pontos, pendências, dashboard, terminal, auditoria, administração e relatórios.")
+
+    Component(security, "Auth / Permissions / Validators", "JWT + express-validator + Multer", "Autentica usuários e terminal, aplica permissões, valida entradas e processa uploads.")
+
+    Component(controllers, "Controllers", "JavaScript", "Recebem HTTP, chamam os Services e devolvem respostas padronizadas.")
+
+    Component(userAdmin, "User / Admin", "userService.js + módulo admin", "Login, perfil, usuários administrativos, bloqueio, roles e permissões.")
+
+    Component(employee, "Employee Service", "employeeService.js", "Cadastro e edição de funcionários, CPF, setor, cargo, gestor e biometria.")
+
+    Component(timeRecord, "Time Record Service", "timeRecordService.js", "Consulta registros de ponto e cria batidas manuais.")
+
+    Component(validation, "Validation Service", "validationService.js", "Lista pendências e aprova ou rejeita batidas que exigem conferência.")
+
+    Component(terminal, "Terminal Service", "terminalService.js", "Ativação do terminal, heartbeat, batidas CPF e facial, idempotência, sincronização offline e erros.")
+
+    Component(facial, "Facial Service", "facialService.js", "Compara descritores faciais e escolhe a melhor correspondência.")
+
+    Component(dashboard, "Dashboard Service", "dashboardService.js", "Calcula indicadores, últimas batidas, pendências e situação das batidas offline.")
+
+    Component(report, "Report Service", "reportService.js", "Gera resumo geral, espelho de ponto, ausências, batidas manuais, pendências e relatório offline.")
+
+    Component(audit, "Audit Service", "auditService.js", "Registra trilha imutável das operações relevantes.")
+
+    Component(employeeRepo, "Employee Repository", "employeeRepository.js", "Isola consultas e persistência relacionadas a funcionários.")
+
+    Component(userRepo, "User Repository", "userRepository.js", "Isola consultas de usuários, gestores e permissões.")
+
+    Component(infra, "Serviços de Infraestrutura", "fileStorageService.js + passwordService.js", "Manipula arquivos e hash ou comparação de senhas.")
+
+    Component(models, "Models Sequelize", "Models do domínio", "User, UserPermission, Employee, TimeRecord, Validation, AuditLog e modelos da contingência offline.")
+}
+
+Rel(frontend, routes, "Chama API", "HTTP/JSON")
+Rel(routes, security, "Aplica autenticação, autorização, validação e upload")
+Rel(security, controllers, "Entrega requisição validada")
+
+Rel(controllers, userAdmin, "Usuários e acessos")
+Rel(controllers, employee, "Funcionários")
+Rel(controllers, timeRecord, "Registros de ponto")
+Rel(controllers, validation, "Pendências")
+Rel(controllers, terminal, "Terminal e contingência offline")
+Rel(controllers, dashboard, "Dashboard")
+Rel(controllers, report, "Relatórios")
+Rel(controllers, audit, "Consulta auditoria")
+
+Rel(userAdmin, userRepo, "Consulta e persiste usuários")
+Rel(userAdmin, infra, "Senha e imagem de perfil")
+
+Rel(employee, employeeRepo, "Consulta e persiste funcionários")
+Rel(employee, userRepo, "Valida e lista gestores")
+Rel(employee, infra, "Gerencia fotos")
+Rel(employee, audit, "Audita alterações")
+
+Rel(timeRecord, models, "Consulta e cria pontos")
+Rel(timeRecord, audit, "Audita batidas manuais")
+
+Rel(validation, models, "Atualiza Validation e TimeRecord")
+Rel(validation, audit, "Audita aprovação ou rejeição")
+
+Rel(terminal, employeeRepo, "Localiza funcionário")
+Rel(terminal, facial, "Solicita identificação facial")
+Rel(terminal, models, "Cria ponto, validação e controles offline")
+Rel(terminal, infra, "Salva evidência fotográfica")
+Rel(terminal, audit, "Audita terminal, batidas e erros offline")
+
+Rel(facial, employeeRepo, "Obtém funcionários com biometria")
+
+Rel(dashboard, models, "Agrega indicadores e situação offline")
+Rel(report, models, "Consulta dados analíticos")
+
+Rel(employeeRepo, models, "Usa")
+Rel(userRepo, models, "Usa")
+
+Rel(models, database, "Lê e grava", "Sequelize")
+Rel(infra, files, "Salva e remove imagens")
+
+SHOW_LEGEND()
+@enduml
